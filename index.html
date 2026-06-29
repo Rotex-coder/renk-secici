@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Renk Seçici - Görselden Renk Kodları</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+  min-height: 100vh;
+  color: #fff;
+  overflow-x: hidden;
+}
+.container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 15px;
+}
+.header {
+  text-align: center;
+  padding: 20px 10px;
+}
+.header h1 {
+  font-size: clamp(1.5rem, 5vw, 2.5rem);
+  background: linear-gradient(90deg, #00d4ff, #7b2cbf, #ff006e);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  margin-bottom: 8px;
+}
+.header p {
+  color: #aaa;
+  font-size: clamp(0.85rem, 2.5vw, 1rem);
+}
+.upload-area {
+  border: 3px dashed rgba(0,212,255,0.4);
+  border-radius: 20px;
+  padding: 40px 20px;
+  text-align: center;
+  margin: 20px auto;
+  max-width: 600px;
+  background: rgba(255,255,255,0.03);
+  transition: all 0.3s ease;
+  cursor: pointer;
+}
+.upload-area:hover, .upload-area.dragover {
+  border-color: #00d4ff;
+  background: rgba(0,212,255,0.08);
+  transform: scale(1.02);
+}
+.upload-area svg {
+  width: 60px;
+  height: 60px;
+  fill: #00d4ff;
+  margin-bottom: 15px;
+}
+.upload-area h3 {
+  font-size: 1.2rem;
+  margin-bottom: 8px;
+}
+.upload-area p {
+  color: #888;
+  font-size: 0.9rem;
+}
+#fileInput { display: none; }
+.canvas-wrapper {
+  position: relative;
+  display: none;
+  margin: 20px auto;
+  max-width: 100%;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+  border: 2px solid rgba(255,255,255,0.1);
+}
+#imageCanvas {
+  display: block;
+  width: 100%;
+  cursor: none;
+  touch-action: none;
+}
+#magnifier {
+  position: absolute;
+  width: 120px;
+  height: 120px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  pointer-events: none;
+  display: none;
+  box-shadow: 0 0 20px rgba(0,0,0,0.8), inset 0 0 20px rgba(0,0,0,0.3);
+  z-index: 10;
+}
+#magnifier::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 2px;
+  height: 20px;
+  background: #ff006e;
+  transform: translate(-50%, -50%);
+}
+#magnifier::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 20px;
+  height: 2px;
+  background: #ff006e;
+  transform: translate(-50%, -50%);
+}
+#magnifierCanvas {
+  border-radius: 50%;
+  display: block;
+}
+.color-info {
+  display: none;
+  margin: 20px auto;
+  max-width: 600px;
+  background: rgba(255,255,255,0.05);
+  border-radius: 16px;
+  padding: 20px;
+  border: 1px solid rgba(255,255,255,0.1);
+}
+.color-preview {
+  width: 80px;
+  height: 80px;
+  border-radius: 12px;
+  margin: 0 auto 15px;
+  border: 3px solid rgba(255,255,255,0.2);
+  box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+}
+.color-codes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.color-code {
+  background: rgba(0,0,0,0.3);
+  padding: 12px 15px;
+  border-radius: 10px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border: 1px solid rgba(255,255,255,0.05);
+}
+.color-code label {
+  font-size: 0.8rem;
+  color: #888;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+.color-code .value {
+  font-family: 'Courier New', monospace;
+  font-size: 1rem;
+  font-weight: bold;
+  color: #00d4ff;
+}
+.color-code .copy-btn {
+  background: rgba(0,212,255,0.15);
+  border: 1px solid rgba(0,212,255,0.3);
+  color: #00d4ff;
+  padding: 5px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.75rem;
+  transition: all 0.2s;
+}
+.color-code .copy-btn:hover {
+  background: rgba(0,212,255,0.3);
+}
+.color-code .copy-btn.copied {
+  background: rgba(0,255,136,0.2);
+  border-color: #00ff88;
+  color: #00ff88;
+}
+.saved-colors {
+  display: none;
+  margin: 20px auto;
+  max-width: 600px;
+}
+.saved-colors h3 {
+  margin-bottom: 12px;
+  font-size: 1.1rem;
+  color: #ccc;
+}
+.saved-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.saved-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(255,255,255,0.05);
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(255,255,255,0.08);
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.saved-item:hover {
+  background: rgba(255,255,255,0.1);
+  transform: scale(1.05);
+}
+.saved-item .swatch {
+  width: 24px;
+  height: 24px;
+  border-radius: 4px;
+  border: 1px solid rgba(255,255,255,0.2);
+}
+.saved-item .hex {
+  font-family: monospace;
+  font-size: 0.8rem;
+  color: #ddd;
+}
+.saved-item .remove {
+  color: #ff4444;
+  font-size: 1rem;
+  cursor: pointer;
+  padding: 0 4px;
+}
+.instructions {
+  text-align: center;
+  padding: 15px;
+  color: #888;
+  font-size: 0.9rem;
+  display: none;
+}
+.instructions span {
+  display: inline-block;
+  background: rgba(0,212,255,0.1);
+  padding: 4px 10px;
+  border-radius: 6px;
+  margin: 2px;
+  border: 1px solid rgba(0,212,255,0.2);
+}
+.toast {
+  position: fixed;
+  bottom: 30px;
+  left: 50%;
+  transform: translateX(-50%) translateY(100px);
+  background: rgba(0,0,0,0.9);
+  color: #00ff88;
+  padding: 12px 24px;
+  border-radius: 10px;
+  font-size: 0.95rem;
+  z-index: 1000;
+  transition: transform 0.3s ease;
+  border: 1px solid rgba(0,255,136,0.3);
+}
+.toast.show {
+  transform: translateX(-50%) translateY(0);
+}
+.reset-btn {
+  display: none;
+  margin: 15px auto;
+  padding: 12px 30px;
+  background: linear-gradient(90deg, #ff006e, #ff4d00);
+  border: none;
+  border-radius: 10px;
+  color: #fff;
+  font-size: 1rem;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+.reset-btn:hover {
+  transform: scale(1.05);
+  box-shadow: 0 5px 20px rgba(255,0,110,0.4);
+}
+@media (max-width: 480px) {
+  .color-codes { grid-template-columns: 1fr; }
+  .upload-area { padding: 30px 15px; }
+  #magnifier { width: 90px; height: 90px; }
+}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <h1>🎨 Renk Seçici</h1>
+    <p>Görsel yükleyin, kalemle gezdirin, renk kodlarını anında alın</p>
+  </div>
+
+  <div class="upload-area" id="uploadArea">
+    <svg viewBox="0 0 24 24"><path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM14 13v4h-4v-4H7l5-5 5 5h-3z"/></svg>
+    <h3>Görsel Yükle</h3>
+    <p>Tıklayın veya sürükleyip bırakın (JPG, PNG, WEBP)</p>
+  </div>
+  <input type="file" id="fileInput" accept="image/*">
+
+  <div class="instructions" id="instructions">
+    <span>🖱️ Fare / 👆 Parmak ile gezdir</span>
+    <span>🖱️ Sol tık / 👆 Dokun = Renk kaydet</span>
+    <span>🔍 Büyüteç merkezdeki rengi gösterir</span>
+  </div>
+
+  <div class="canvas-wrapper" id="canvasWrapper">
+    <canvas id="imageCanvas"></canvas>
+    <div id="magnifier">
+      <canvas id="magnifierCanvas" width="120" height="120"></canvas>
+    </div>
+  </div>
+
+  <div class="color-info" id="colorInfo">
+    <div class="color-preview" id="colorPreview"></div>
+    <div class="color-codes">
+      <div class="color-code">
+        <label>HEX</label>
+        <span class="value" id="hexValue">#000000</span>
+        <button class="copy-btn" data-target="hexValue">Kopyala</button>
+      </div>
+      <div class="color-code">
+        <label>RGB</label>
+        <span class="value" id="rgbValue">rgb(0, 0, 0)</span>
+        <button class="copy-btn" data-target="rgbValue">Kopyala</button>
+      </div>
+      <div class="color-code">
+        <label>HSL</label>
+        <span class="value" id="hslValue">hsl(0, 0%, 0%)</span>
+        <button class="copy-btn" data-target="hslValue">Kopyala</button>
+      </div>
+      <div class="color-code">
+        <label>CMYK</label>
+        <span class="value" id="cmykValue">cmyk(0%, 0%, 0%, 100%)</span>
+        <button class="copy-btn" data-target="cmykValue">Kopyala</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="saved-colors" id="savedColors">
+    <h3>📌 Kaydedilen Renkler</h3>
+    <div class="saved-list" id="savedList"></div>
+  </div>
+
+  <button class="reset-btn" id="resetBtn">🗑️ Yeni Görsel Yükle</button>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const uploadArea = document.getElementById('uploadArea');
+const fileInput = document.getElementById('fileInput');
+const canvasWrapper = document.getElementById('canvasWrapper');
+const canvas = document.getElementById('imageCanvas');
+const ctx = canvas.getContext('2d', { willReadFrequently: true });
+const magnifier = document.getElementById('magnifier');
+const magCanvas = document.getElementById('magnifierCanvas');
+const magCtx = magCanvas.getContext('2d');
+const colorInfo = document.getElementById('colorInfo');
+const colorPreview = document.getElementById('colorPreview');
+const instructions = document.getElementById('instructions');
+const resetBtn = document.getElementById('resetBtn');
+const savedColors = document.getElementById('savedColors');
+const savedList = document.getElementById('savedList');
+const toast = document.getElementById('toast');
+
+let img = null;
+let scale = 1;
+let saved = [];
+
+uploadArea.addEventListener('click', () => fileInput.click());
+fileInput.addEventListener('change', handleFile);
+
+uploadArea.addEventListener('dragover', (e) => {
+  e.preventDefault();
+  uploadArea.classList.add('dragover');
+});
+uploadArea.addEventListener('dragleave', () => uploadArea.classList.remove('dragover'));
+uploadArea.addEventListener('drop', (e) => {
+  e.preventDefault();
+  uploadArea.classList.remove('dragover');
+  if (e.dataTransfer.files.length) handleFile({ target: { files: e.dataTransfer.files } });
+});
+
+function handleFile(e) {
+  const file = e.target.files[0];
+  if (!file || !file.type.startsWith('image/')) return showToast('Lütfen geçerli bir görsel dosyası seçin');
+
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    img = new Image();
+    img.onload = () => {
+      setupCanvas();
+      uploadArea.style.display = 'none';
+      canvasWrapper.style.display = 'block';
+      colorInfo.style.display = 'block';
+      instructions.style.display = 'block';
+      resetBtn.style.display = 'block';
+      savedColors.style.display = 'block';
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function setupCanvas() {
+  const maxW = Math.min(window.innerWidth - 30, 900);
+  scale = maxW / img.width;
+  if (scale > 1) scale = 1;
+  canvas.width = img.width;
+  canvas.height = img.height;
+  canvas.style.width = (img.width * scale) + 'px';
+  canvas.style.height = (img.height * scale) + 'px';
+  ctx.drawImage(img, 0, 0);
+}
+
+function getCanvasPos(e) {
+  const rect = canvas.getBoundingClientRect();
+  let clientX, clientY;
+  if (e.touches && e.touches.length) {
+    clientX = e.touches[0].clientX;
+    clientY = e.touches[0].clientY;
+  } else {
+    clientX = e.clientX;
+    clientY = e.clientY;
+  }
+  return {
+    x: (clientX - rect.left) * (canvas.width / rect.width),
+    y: (clientY - rect.top) * (canvas.height / rect.height),
+    clientX, clientY, rect
+  };
+}
+
+function rgbToHex(r, g, b) {
+  return '#' + [r, g, b].map(x => x.toString(16).padStart(2, '0')).join('').toUpperCase();
+}
+
+function rgbToHsl(r, g, b) {
+  r /= 255; g /= 255; b /= 255;
+  const max = Math.max(r, g, b), min = Math.min(r, g, b);
+  let h, s, l = (max + min) / 2;
+  if (max === min) { h = s = 0; }
+  else {
+    const d = max - min;
+    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    switch (max) {
+      case r: h = ((g - b) / d + (g < b ? 6 : 0)) / 6; break;
+      case g: h = ((b - r) / d + 2) / 6; break;
+      case b: h = ((r - g) / d + 4) / 6; break;
+    }
+  }
+  return `hsl(${Math.round(h * 360)}, ${Math.round(s * 100)}%, ${Math.round(l * 100)}%)`;
+}
+
+function rgbToCmyk(r, g, b) {
+  let c = 1 - (r / 255);
+  let m = 1 - (g / 255);
+  let y = 1 - (b / 255);
+  let k = Math.min(c, m, y);
+  c = (c - k) / (1 - k) || 0;
+  m = (m - k) / (1 - k) || 0;
+  y = (y - k) / (1 - k) || 0;
+  return `cmyk(${Math.round(c * 100)}%, ${Math.round(m * 100)}%, ${Math.round(y * 100)}%, ${Math.round(k * 100)}%)`;
+}
+
+function updateColor(pos) {
+  const x = Math.max(0, Math.min(Math.floor(pos.x), canvas.width - 1));
+  const y = Math.max(0, Math.min(Math.floor(pos.y), canvas.height - 1));
+  const pixel = ctx.getImageData(x, y, 1, 1).data;
+  const r = pixel[0], g = pixel[1], b = pixel[2];
+  const hex = rgbToHex(r, g, b);
+  const rgb = `rgb(${r}, ${g}, ${b})`;
+  const hsl = rgbToHsl(r, g, b);
+  const cmyk = rgbToCmyk(r, g, b);
+
+  colorPreview.style.backgroundColor = hex;
+  document.getElementById('hexValue').textContent = hex;
+  document.getElementById('rgbValue').textContent = rgb;
+  document.getElementById('hslValue').textContent = hsl;
+  document.getElementById('cmykValue').textContent = cmyk;
+
+  // Magnifier
+  const magSize = 15;
+  const sx = Math.max(0, x - magSize);
+  const sy = Math.max(0, y - magSize);
+  const sw = Math.min(magSize * 2 + 1, canvas.width - sx);
+  const sh = Math.min(magSize * 2 + 1, canvas.height - sy);
+
+  magCtx.fillStyle = '#222';
+  magCtx.fillRect(0, 0, magCanvas.width, magCanvas.height);
+  magCtx.imageSmoothingEnabled = false;
+  magCtx.drawImage(canvas, sx, sy, sw, sh, 0, 0, magCanvas.width, magCanvas.height);
+
+  // Position magnifier
+  const magW = magnifier.offsetWidth;
+  const magH = magnifier.offsetHeight;
+  let magX = pos.clientX - pos.rect.left - magW / 2;
+  let magY = pos.clientY - pos.rect.top - magH / 2;
+
+  // Keep inside wrapper
+  const wrapRect = canvasWrapper.getBoundingClientRect();
+  const canvasRect = canvas.getBoundingClientRect();
+  const relX = pos.clientX - canvasRect.left;
+  const relY = pos.clientY - canvasRect.top;
+
+  magnifier.style.left = (relX - magW / 2) + 'px';
+  magnifier.style.top = (relY - magH / 2) + 'px';
+}
+
+function saveColor() {
+  const hex = document.getElementById('hexValue').textContent;
+  if (saved.find(s => s.hex === hex)) return;
+  saved.push({ hex, rgb: document.getElementById('rgbValue').textContent });
+  renderSaved();
+  showToast('Renk kaydedildi!');
+}
+
+function renderSaved() {
+  savedList.innerHTML = '';
+  saved.forEach((c, i) => {
+    const item = document.createElement('div');
+    item.className = 'saved-item';
+    item.innerHTML = `
+      <div class="swatch" style="background:${c.hex}"></div>
+      <span class="hex">${c.hex}</span>
+      <span class="remove" data-idx="${i}">×</span>
+    `;
+    item.querySelector('.remove').addEventListener('click', (e) => {
+      e.stopPropagation();
+      saved.splice(i, 1);
+      renderSaved();
+    });
+    item.addEventListener('click', () => {
+      navigator.clipboard.writeText(c.hex).then(() => showToast(c.hex + ' kopyalandı!'));
+    });
+    savedList.appendChild(item);
+  });
+}
+
+function showToast(msg) {
+  toast.textContent = msg;
+  toast.classList.add('show');
+  setTimeout(() => toast.classList.remove('show'), 2000);
+}
+
+// Mouse events
+canvas.addEventListener('mousemove', (e) => {
+  magnifier.style.display = 'block';
+  updateColor(getCanvasPos(e));
+});
+canvas.addEventListener('mouseleave', () => {
+  magnifier.style.display = 'none';
+});
+canvas.addEventListener('click', saveColor);
+
+// Touch events
+canvas.addEventListener('touchstart', (e) => {
+  e.preventDefault();
+  magnifier.style.display = 'block';
+  updateColor(getCanvasPos(e));
+}, { passive: false });
+canvas.addEventListener('touchmove', (e) => {
+  e.preventDefault();
+  updateColor(getCanvasPos(e));
+}, { passive: false });
+canvas.addEventListener('touchend', (e) => {
+  e.preventDefault();
+  saveColor();
+  setTimeout(() => { magnifier.style.display = 'none'; }, 500);
+});
+
+// Copy buttons
+document.querySelectorAll('.copy-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const text = document.getElementById(btn.dataset.target).textContent;
+    navigator.clipboard.writeText(text).then(() => {
+      btn.textContent = 'Kopyalandı!';
+      btn.classList.add('copied');
+      showToast(text + ' kopyalandı!');
+      setTimeout(() => { btn.textContent = 'Kopyala'; btn.classList.remove('copied'); }, 1500);
+    });
+  });
+});
+
+resetBtn.addEventListener('click', () => {
+  img = null;
+  saved = [];
+  uploadArea.style.display = 'block';
+  canvasWrapper.style.display = 'none';
+  colorInfo.style.display = 'none';
+  instructions.style.display = 'none';
+  resetBtn.style.display = 'none';
+  savedColors.style.display = 'none';
+  fileInput.value = '';
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+});
+
+window.addEventListener('resize', () => {
+  if (img) setupCanvas();
+});
+</script>
+</body>
+  </html>
